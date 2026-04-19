@@ -1,0 +1,44 @@
+flowchart TD
+    GH[("GitHub\nMCP Server")]:::external
+
+    subgraph PIPELINE ["LangGraph Orchestrator"]
+        direction TB
+        IA["🔍 Ingest Agent\nFetch PR via GitHub MCP"]
+        TA["🧠 Triage Agent\nScore complexity · Summarize · Flag risks"]
+        GATE{"Complexity\n≥ 0.65?"}
+        AG["⏸️ Approval Gate Agent\nGenerate checklist · Await human decision"]
+        HUMAN["👤 Human Decision\nApprove / Block"]
+        MA["📊 Metrics Agent\nCompute velocity gap score"]
+        EA["📋 Eval Agent\nGenerate weekly leadership brief"]
+    end
+
+    subgraph STORAGE ["Persistence"]
+        PG[("PostgreSQL\nMulti-tenant schema")]
+    end
+
+    subgraph DASHBOARD ["Streamlit Dashboard"]
+        D1["📊 Velocity Gap\nIndividual vs team speed"]
+        D2["🔥 Bottleneck Heatmap\nWhere code gets stuck by repo"]
+        D3["📋 Leadership Brief\nWeekly AI-generated synthesis"]
+    end
+
+    API["FastAPI\nREST endpoints"]:::service
+
+    GH --> IA
+    IA --> TA
+    TA --> GATE
+    GATE -->|"Yes"| AG
+    GATE -->|"No"| MA
+    AG --> HUMAN
+    HUMAN -->|"Approved"| MA
+    HUMAN -->|"Blocked"| BLOCKED["🚫 PR Blocked"]
+    MA --> PG
+    MA --> EA
+    EA --> PG
+    PG --> API
+    API --> D1
+    API --> D2
+    API --> D3
+
+    classDef external fill:#6366f1,color:#fff,stroke:none
+    classDef service fill:#10b981,color:#fff,stroke:none
